@@ -30,6 +30,17 @@
             color: white !important;
             font-weight: 900;
         }
+        .master-num-cell {
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+        .master-num-cell.pressed {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+            border-color: #34d399 !important;
+            color: #ffffff !important;
+            transform: scale(0.96);
+            box-shadow: 0 0 12px rgba(16, 185, 129, 0.45);
+        }
         .caller-ball {
             animation: bounce-ball 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
@@ -81,6 +92,7 @@
                 <select id="role-select" class="w-full bg-slate-800/90 border border-slate-700 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm text-slate-100 focus:outline-none transition">
                     <option value="player">Pemain</option>
                     <option value="admin">Admin / Pemutar</option>
+                    <option value="card_board">KARTU NOMOR</option>
                     <option value="spectator">Penonton</option>
                 </select>
             </div>
@@ -207,6 +219,33 @@
             </div>
         </div>
 
+        <!-- View Khusus KARTU NOMOR (1 - 75) -->
+        <section id="card-board-panel" class="hidden max-w-2xl mx-auto w-full my-auto bg-slate-900/70 backdrop-blur-md p-4 md:p-6 rounded-2xl border border-slate-700/50 shadow-xl">
+            <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-700/60">
+                <div>
+                    <h2 class="text-lg md:text-xl font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-table-list text-emerald-400"></i> Kartu Nomor BINGO (1 - 75)
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Ketuk kotak nomor untuk menandai / membatalkan tanda</p>
+                </div>
+                <button onclick="resetMasterCardMarks()" class="px-3 py-1.5 bg-slate-800 hover:bg-rose-900/50 border border-slate-600 hover:border-rose-500/50 text-slate-300 hover:text-rose-300 rounded-xl text-xs font-semibold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-eraser text-rose-400"></i> Reset Tanda
+                </button>
+            </div>
+
+            <!-- Header Kolom B I N G O -->
+            <div class="grid grid-cols-5 gap-2 text-center mb-2 bg-slate-950/80 py-2 rounded-xl border border-slate-800">
+                <div class="font-black text-amber-400 text-lg md:text-xl">B<span class="block text-[10px] font-normal text-slate-400">1 - 15</span></div>
+                <div class="font-black text-pink-400 text-lg md:text-xl">I<span class="block text-[10px] font-normal text-slate-400">16 - 30</span></div>
+                <div class="font-black text-indigo-400 text-lg md:text-xl">N<span class="block text-[10px] font-normal text-slate-400">31 - 45</span></div>
+                <div class="font-black text-emerald-400 text-lg md:text-xl">G<span class="block text-[10px] font-normal text-slate-400">46 - 60</span></div>
+                <div class="font-black text-cyan-400 text-lg md:text-xl">O<span class="block text-[10px] font-normal text-slate-400">61 - 75</span></div>
+            </div>
+
+            <!-- Grid 5 Kolom x 15 Baris Nomor -->
+            <div id="master-number-grid" class="grid grid-cols-5 gap-2 bg-slate-950/60 p-2.5 rounded-2xl border border-slate-800"></div>
+        </section>
+
         <!-- Main Game Area -->
         <main id="main-content-area" class="max-w-5xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-start my-auto">
 
@@ -330,7 +369,7 @@
             </div>
         </main>
 
-        <!-- Pencari 5 Nomor Berjejer Khusus Admin di Paling Akhir Halaman -->
+        <!-- Pencari 5 Nomor Berjejer Khusus Admin & Kartu Nomor di Paling Akhir Halaman -->
         <div id="admin-search-panel" class="hidden max-w-xl mx-auto w-full mt-4 bg-slate-900/70 backdrop-blur-md p-4 md:p-5 rounded-2xl border border-slate-700/50 shadow-xl">
             <h3 class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-3 flex items-center justify-between">
                 <span class="flex items-center gap-2"><i class="fa-solid fa-magnifying-glass text-amber-400"></i> Pencari Status Nomor</span>
@@ -381,14 +420,14 @@
         import { getFirestore, doc, setDoc, getDoc, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const firebaseConfig = {
-  apiKey: "AIzaSyDCzgybihNmKDBZ1G8jZq7WjtGPcKdt-x0",
-  authDomain: "bingo-b5509.firebaseapp.com",
-  projectId: "bingo-b5509",
-  storageBucket: "bingo-b5509.firebasestorage.app",
-  messagingSenderId: "329313656400",
-  appId: "1:329313656400:web:d8dcb5221f221053ff3b55",
-  measurementId: "G-TF4CMZW269"
-};
+            apiKey: "AIzaSyDCzgybihNmKDBZ1G8jZq7WjtGPcKdt-x0",
+            authDomain: "bingo-b5509.firebaseapp.com",
+            projectId: "bingo-b5509",
+            storageBucket: "bingo-b5509.firebasestorage.app",
+            messagingSenderId: "329313656400",
+            appId: "1:329313656400:web:d8dcb5221f221053ff3b55",
+            measurementId: "G-TF4CMZW269"
+        };
 
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
@@ -404,6 +443,7 @@
         let currentUser = null;
         let board = Array.from({ length: 5 }, () => Array(5).fill(0));
         let markedState = Array.from({ length: 5 }, () => Array(5).fill(false));
+        let masterCardMarked = new Set();
         let drawnNumbers = [];
         let lastSpokenNum = null;
         let soundEnabled = true;
@@ -472,7 +512,8 @@
 
                 let isValidCode = false;
 
-                if (role === 'admin') {
+                if (role === 'admin' || role === 'card_board') {
+                    // KARTU NOMOR menggunakan kode akses yang sama dengan Admin
                     isValidCode = adminList.includes(codeInput);
                 } else if (role === 'player') {
                     isValidCode = pemainList.includes(codeInput);
@@ -525,16 +566,28 @@
 
             document.getElementById('login-screen').classList.add('hidden');
             document.getElementById('lobby-user-name').textContent = displayName;
-            document.getElementById('lobby-user-role').textContent = user.role === 'admin' ? 'Admin' : (user.role === 'spectator' ? 'Penonton' : 'Pemain');
+            document.getElementById('lobby-user-role').textContent = 
+                user.role === 'admin' ? 'Admin' : 
+                (user.role === 'card_board' ? 'Kartu Nomor' : 
+                (user.role === 'spectator' ? 'Penonton' : 'Pemain'));
             document.getElementById('logged-user-display').textContent = displayName;
 
             const badge = document.getElementById('user-role-badge');
+            const mainContentArea = document.getElementById('main-content-area');
             const callerPanel = document.getElementById('caller-panel');
             const playerBoardPanel = document.getElementById('player-board-panel');
+            const cardBoardPanel = document.getElementById('card-board-panel');
             const adminSearchPanel = document.getElementById('admin-search-panel');
             const adminControls = document.getElementById('admin-controls');
             const adminLogPanel = document.getElementById('admin-log-panel');
             const btnResetLobby = document.getElementById('btn-reset-lobby');
+            const btnSound = document.getElementById('btn-sound');
+
+            // Reset visibilitas default sebelum menyesuaikan peran
+            mainContentArea.classList.remove('hidden');
+            cardBoardPanel.classList.add('hidden');
+            btnResetLobby.classList.add('hidden');
+            btnSound.classList.remove('hidden');
 
             if (user.role === 'admin') {
                 badge.textContent = 'Admin';
@@ -545,6 +598,14 @@
                 adminControls.classList.remove('hidden');
                 adminLogPanel.classList.remove('hidden');
                 btnResetLobby.classList.remove('hidden');
+            } else if (user.role === 'card_board') {
+                badge.textContent = 'Kartu Nomor';
+                badge.className = 'px-2 py-0.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-full text-[10px] font-bold';
+                mainContentArea.classList.add('hidden');
+                cardBoardPanel.classList.remove('hidden');
+                adminSearchPanel.classList.remove('hidden');
+                btnSound.classList.add('hidden');
+                renderMasterNumberGrid();
             } else if (user.role === 'spectator') {
                 badge.textContent = 'Penonton';
                 badge.className = 'px-2 py-0.5 bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-full text-[10px] font-bold';
@@ -588,7 +649,47 @@
             listenToFirebase();
         }
 
-        // Fungsi Cek 5 Nomor Sekaligus di Kotak Pencari Admin
+        // Render Grid Kartu Nomor (Kolom: B 1-15, I 16-30, N 31-45, G 46-60, O 61-75)
+        function renderMasterNumberGrid() {
+            const container = document.getElementById('master-number-grid');
+            if (!container) return;
+            container.innerHTML = '';
+
+            // 15 baris (row 0..14), 5 kolom (col 0..4)
+            for (let row = 0; row < 15; row++) {
+                for (let col = 0; col < 5; col++) {
+                    const num = col * 15 + row + 1;
+                    const isPressed = masterCardMarked.has(num);
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `master-num-cell py-2.5 md:py-3 rounded-xl font-extrabold text-sm md:text-base border flex items-center justify-center ${
+                        isPressed
+                            ? 'pressed'
+                            : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700/80 text-slate-200'
+                    }`;
+                    btn.textContent = num;
+
+                    btn.onclick = () => {
+                        if (masterCardMarked.has(num)) {
+                            masterCardMarked.delete(num);
+                        } else {
+                            masterCardMarked.add(num);
+                        }
+                        renderMasterNumberGrid();
+                    };
+
+                    container.appendChild(btn);
+                }
+            }
+        }
+
+        window.resetMasterCardMarks = function() {
+            masterCardMarked.clear();
+            renderMasterNumberGrid();
+        };
+
+        // Fungsi Cek 5 Nomor Sekaligus di Kotak Pencari
         window.checkFiveNumbers = function() {
             for (let i = 0; i < 5; i++) {
                 const inputEl = document.getElementById(`search-box-${i}`);
@@ -601,7 +702,10 @@
                 }
 
                 const num = parseInt(valStr, 10);
-                if (drawnNumbers.includes(num)) {
+                // Cocok jika sudah keluar dari pengocok (drawnNumbers) atau ditandai di Kartu Nomor
+                const isMatched = drawnNumbers.includes(num) || (currentUser && currentUser.role === 'card_board' && masterCardMarked.has(num));
+
+                if (isMatched) {
                     // Centang hijau
                     iconEl.innerHTML = '<span class="inline-flex items-center justify-center w-6 h-6 bg-emerald-500 text-white rounded text-xs shadow"><i class="fa-solid fa-check font-black"></i></span>';
                 } else {
@@ -651,6 +755,14 @@
 
                 const voiceSelect = document.getElementById('voice-mode-select');
                 if (voiceSelect) voiceSelect.value = selectedVoiceMode;
+
+                // Peran KARTU NOMOR langsung membuka papan Kartu Nomor tanpa tertahan di Lobby
+                if (currentUser && currentUser.role === 'card_board') {
+                    document.getElementById('lobby-screen').classList.add('hidden');
+                    document.getElementById('game-wrapper').classList.remove('hidden');
+                    document.getElementById('game-wrapper').classList.add('flex');
+                    return;
+                }
 
                 if (gameStatus === 'lobby') {
                     stopAutoDraw();
@@ -768,7 +880,7 @@
 
         window.resetToLobby = async function() {
             stopAutoDraw();
-            clearFiveNumbers(); // Otomatis mengosongkan kotak pencari nomor saat reset/loby
+            clearFiveNumbers();
             const snap = await getDoc(roomRef);
             let activePlayers = snap.exists() ? (snap.data().players || []) : [];
 
